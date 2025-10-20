@@ -1,0 +1,23 @@
+{
+  "name": "travaiq-backend",
+  "version": "2.0.0",
+  "description": "TRAVAIQ - AI-Powered Travel Planning Platform Backend API",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "nodemon index.js"
+  },
+  "author": "TRAVAIQ Team",
+  "license": "MIT",
+  "keywords": ["travel", "ai", "planning", "itinerary", "travaiq"],
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "mongoose": "^8.16.5",
+    "nodemon": "^3.1.10",
+    "path-to-regexp": "^6.3.0",
+    "puppeteer": "^23.6.0"
+  }
+}
