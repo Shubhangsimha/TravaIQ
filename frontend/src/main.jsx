@@ -11,6 +11,7 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import Viewtrip from "./view-trip/[tripId]/index.jsx";
 import MyTrips from "./my-trips/[email]/index.jsx";
 import Profile from "./profile/index.jsx";
+import AdminDashboard from "./admin/AdminDashboard.jsx";
 import SessionProvider from "./components/SessionProvider.jsx";
 
 const router = createBrowserRouter([
@@ -33,6 +34,10 @@ const router = createBrowserRouter([
   {
     path: "/profile",
     element: <Profile />,
+  },
+  {
+    path: "/admin",
+    element: <AdminDashboard />,
   },
 ]);
 

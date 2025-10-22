@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { getTravelPlan } from "../services/Aimodel";
 import { GoogleLogin } from "@react-oauth/google";
 import { useGoogleLogin } from "@react-oauth/google";
-import { User, Heart, Users, UserCheck, DollarSign, TrendingUp, Crown, MapPin, Calendar, Loader2 } from "lucide-react";
+import { User, Heart, Users, UserCheck, DollarSign, TrendingUp, Crown, MapPin, Calendar, Loader2, Coins, AlertTriangle, Plus } from "lucide-react";
 import logger from "../utils/logger";
 
 import {
@@ -26,6 +26,8 @@ import { useNavigate } from "react-router-dom";
 import Header from "../components/ui/Header";
 import { TripApi } from "../services/GlobalApi";
 import { TripLoadingCard, LoadingSpinner } from "../components/ui/Loading";
+import { useCredits } from "../hooks/useCredits";
+import CreditManager from "../components/CreditManager";
 // Icon mapping for professional UI
 const getIcon = (iconName) => {
   const iconMap = {
@@ -51,6 +53,8 @@ function Createtrip() {
   const [tripLoadingDialog, setTripLoadingDialog] = useState(false);
   const Navigate = useNavigate();
   
+  const { credits: userCredits, loading: loadingCredits, decrementCredits, updateCredits } = useCredits();
+  
   // Component initialization logging
   useEffect(() => {
     logger.componentLifecycle('CreateTrip', 'mounted', {
@@ -71,6 +75,7 @@ function Createtrip() {
       });
     };
   }, []);
+
 
   const handlePlaceSelect = (name, value) => {
     const oldValue = formData[name];
@@ -178,6 +183,21 @@ function Createtrip() {
       setTripLoadingDialog(false);
       return;
     }
+
+    // Check if user has sufficient credits
+    if (userCredits <= 0) {
+      logger.warn('Insufficient credits for trip generation', {
+        componentId,
+        tripGenerationId,
+        userCredits,
+        userId: user?.email
+      });
+      
+      toast.error('You need credits to generate trips. Please get more credits or use a promo code.');
+      setLoading(false);
+      setTripLoadingDialog(false);
+      return;
+    }
     
     logger.info('User authenticated for trip generation', {
       componentId,
@@ -257,7 +277,10 @@ function Createtrip() {
         }
       });
       
-      toast.success("Travel plan created successfully!");
+    // Decrement credits after successful trip creation
+    decrementCredits();
+    
+    toast.success(`Travel plan created successfully! ${userCredits - 1} credits remaining.`);
       Navigate("/view-trip/" + res.data._id);
     } catch (e) {
       const totalDuration = Date.now() - generationStart;
@@ -410,6 +433,51 @@ function Createtrip() {
 
       {/* Main Content */}
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
+        {/* Credit Status Banner */}
+        {SessionManager.getCurrentUser() && (
+          <div className="bg-white border-b border-slate-200 py-4">
+            <div className="max-w-4xl mx-auto px-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-4">
+                  <div className="flex items-center space-x-2">
+                    <Coins className="w-5 h-5 text-slate-600" />
+                    <span className="text-sm font-medium text-slate-700">
+                      {loadingCredits ? 'Loading credits...' : `${userCredits} credits available`}
+                    </span>
+                  </div>
+                  {userCredits <= 1 && userCredits >= 0 && (
+                    <div className="flex items-center space-x-2 text-amber-600">
+                      <AlertTriangle className="w-4 h-4" />
+                      <span className="text-sm font-medium">
+                        {userCredits === 0 ? 'No credits remaining' : 'Only 1 credit remaining'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <CreditManager 
+                  trigger={
+                    <Button variant="outline" size="sm" className="gap-2">
+                      <Plus className="w-4 h-4" />
+                      {userCredits === 0 ? 'Get Credits' : 'Manage Credits'}
+                    </Button>
+                  }
+                  onCreditUpdate={updateCredits}
+                />
+              </div>
+              {userCredits === 0 && (
+                <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <div className="flex items-center space-x-2">
+                    <AlertTriangle className="w-5 h-5 text-red-500" />
+                    <p className="text-sm text-red-700 font-medium">
+                      You need credits to generate trips. Get more credits or use a promo code to continue.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        
         <div className="max-w-4xl mx-auto px-6 py-12">
           <div className="text-center mb-12">
             <h1 className="text-4xl font-light text-slate-800 mb-4">
@@ -529,7 +597,7 @@ function Createtrip() {
           <div className="flex justify-center pt-8">
             <Button 
               onClick={OnGenerateTrip} 
-              disabled={loading}
+              disabled={loading || userCredits === 0}
               className="bg-slate-800 hover:bg-slate-900 text-white px-16 py-4 rounded-xl font-medium text-lg shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (

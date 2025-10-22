@@ -248,35 +248,10 @@ export const TripApi = {
   }
 };
 
-/**
- * Expense API functions
- */
-export const ExpenseApi = {
-  // Get all expenses for a trip
-  getExpensesByTrip: (tripId) => {
-    return apiClient.get(`/api/trips/${tripId}/expenses`);
-  },
-  
-  // Add new expense to a trip
-  addExpense: (tripId, expenseData) => {
-    return apiClient.post(`/api/trips/${tripId}/expenses`, expenseData);
-  },
-  
-  // Update an existing expense
-  updateExpense: (expenseId, expenseData) => {
-    return apiClient.put(`/api/expenses/${expenseId}`, expenseData);
-  },
-  
-  // Delete an expense
-  deleteExpense: (expenseId, userEmail) => {
-    return apiClient.delete(`/api/expenses/${expenseId}`, { data: { userEmail } });
-  },
-  
-  // Get trip analytics
-  getTripAnalytics: (tripId) => {
-    return apiClient.get(`/api/trips/${tripId}/expenses/analytics`);
-  }
-};
+
+// Credit cache to prevent excessive API calls
+const creditCache = new Map();
+const CACHE_DURATION = 30000; // 30 seconds cache
 
 /**
  * User API functions
@@ -290,6 +265,163 @@ export const UserApi = {
   // Update or create user profile
   updateUserProfile: async (email, userData) => {
     return apiClient.put(`/user/${email}`, userData);
+  },
+  
+  // Get user credit information with caching
+  getUserCredits: async (email) => {
+    // Check cache first
+    const cacheKey = `credits_${email}`;
+    const cached = creditCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+      logger.debug('Returning cached credit data', { email });
+      return cached.data;
+    }
+
+    try {
+      const response = await apiClient.get(`/user/${email}`);
+      const creditData = {
+        credits: response.data.credits || 0, // Show actual credits, 0 if none
+        totalUsed: response.data.totalCreditsUsed || 0,
+        history: response.data.creditHistory || []
+      };
+      
+      // Cache the result
+      creditCache.set(cacheKey, {
+        data: creditData,
+        timestamp: Date.now()
+      });
+      
+      return creditData;
+    } catch (error) {
+      // If user doesn't exist (404) or other errors, return actual zero values
+      const defaultData = {
+        credits: 0, // Show 0 credits on error/not found
+        totalUsed: 0,
+        history: []
+      };
+      
+      if (error.response?.status === 404) {
+        logger.info('New user detected, returning default credits', { email });
+      } else {
+        // For other errors, still return defaults but log the error
+        logger.error('Error fetching user credits', { 
+          email, 
+          error: error.message,
+          status: error.response?.status 
+        });
+      }
+      
+      // Cache the default data too to prevent repeated failed calls
+      creditCache.set(cacheKey, {
+        data: defaultData,
+        timestamp: Date.now()
+      });
+      
+      return defaultData;
+    }
+  },
+  
+  // Clear credit cache for a user (call after credit updates)
+  clearCreditCache: (email) => {
+    const cacheKey = `credits_${email}`;
+    creditCache.delete(cacheKey);
+  },
+  
+  // Redeem promo code
+  redeemPromoCode: async (email, promoCode) => {
+    return apiClient.post('/promo/redeem', {
+      email,
+      promoCode: promoCode.toUpperCase()
+    });
+  }
+};
+
+/**
+ * Promo Code API functions (Admin)
+ */
+export const PromoCodeApi = {
+  // Get all promo codes (admin)
+  getAllPromoCodes: async () => {
+    return apiClient.get('/admin/promocodes');
+  },
+  
+  // Create new promo code (admin)
+  createPromoCode: async (promoData) => {
+    return apiClient.post('/admin/promocodes', promoData);
+  },
+  
+  // Update promo code (admin)
+  updatePromoCode: async (promoId, updateData) => {
+    return apiClient.put(`/admin/promocodes/${promoId}`, updateData);
+  },
+  
+  // Toggle promo code status (admin)
+  togglePromoCode: async (promoId) => {
+    return apiClient.patch(`/admin/promocodes/${promoId}/toggle`);
+  },
+  
+  // Delete promo code (admin)
+  deletePromoCode: async (promoId) => {
+    return apiClient.delete(`/admin/promocodes/${promoId}`);
+  },
+  
+  // Get promo code usage statistics (admin)
+  getPromoCodeStats: async () => {
+    return apiClient.get('/admin/promocodes/stats');
+  },
+  
+  // Generate unique promo code (admin)
+  generatePromoCode: async (prefix = '', length = 8) => {
+    return apiClient.post('/admin/promocodes/generate', { prefix, length });
+  }
+};
+
+/**
+ * Admin API functions
+ */
+export const AdminApi = {
+  // Get all users (admin)
+  getAllUsers: async () => {
+    console.log('🔗 ADMIN API: Making HTTP GET request to /admin/users');
+    console.log('⚙️ ADMIN API: API_BASE_URL configured as:', API_BASE_URL);
+    console.log('🎯 ADMIN API: Full URL will be:', `${API_BASE_URL}/admin/users`);
+    
+    try {
+      const response = await apiClient.get('/admin/users');
+      console.log('✅ ADMIN API: HTTP response received:', {
+        status: response.status,
+        url: response.config?.url,
+        baseURL: response.config?.baseURL,
+        dataKeys: Object.keys(response.data || {})
+      });
+      return response;
+    } catch (error) {
+      console.error('❌ ADMIN API: HTTP request failed:', {
+        message: error.message,
+        status: error.response?.status,
+        url: error.config?.url,
+        baseURL: error.config?.baseURL
+      });
+      throw error;
+    }
+  },
+  
+  // Update user credits (admin)
+  updateUserCredits: async (email, creditData) => {
+    return apiClient.post('/admin/users/credits', {
+      email,
+      ...creditData
+    });
+  },
+  
+  // Get admin statistics
+  getAdminStats: async () => {
+    return apiClient.get('/admin/stats');
+  },
+  
+  // Get user details (admin)
+  getUserDetails: async (email) => {
+    return apiClient.get(`/admin/users/${email}`);
   }
 };
 
@@ -306,7 +438,8 @@ export default {
   GetPlaceDetails,
   getPhotoUrl,
   TripApi,
-  ExpenseApi,
   UserApi,
+  PromoCodeApi,
+  AdminApi,
   HealthApi
 };

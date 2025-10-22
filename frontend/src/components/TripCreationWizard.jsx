@@ -17,10 +17,11 @@ import { Input } from "./ui/input";
 import LocationSearch from "./ui/Location-search";
 import { SetBudgetOptions, SelectTravelList } from "../constants/options.jsx";
 import { getTravelPlan } from "../services/Aimodel";
-import { TripApi } from "../services/GlobalApi";
+import { TripApi, UserApi } from "../services/GlobalApi";
 import { SessionManager } from "../utils/sessionManager";
 import { TripLoadingCard } from "./ui/Loading";
 import Header from "./ui/Header";
+import { useCredits } from "../hooks/useCredits";
 
 // Wizard steps configuration
 const WIZARD_STEPS = [
@@ -89,6 +90,7 @@ function TripCreationWizard() {
   const [loading, setLoading] = useState(false);
   const [tripLoadingDialog, setTripLoadingDialog] = useState(false);
   const navigate = useNavigate();
+  const { credits, refetch: refetchCredits } = useCredits();
 
   const currentStepConfig = WIZARD_STEPS[currentStep];
   const isLastStep = currentStep === WIZARD_STEPS.length - 1;
@@ -139,6 +141,12 @@ function TripCreationWizard() {
       return;
     }
 
+    // Check credits before starting expensive AI generation
+    if (credits <= 0) {
+      toast.error("Insufficient credits! You need credits to generate trips. Please purchase more credits or use a promo code.");
+      return;
+    }
+
     try {
       setLoading(true);
       setTripLoadingDialog(true);
@@ -158,12 +166,24 @@ function TripCreationWizard() {
         email: user.email
       });
 
+      // Force refresh credits after successful trip creation
+      console.log('🔄 Force refreshing credits after trip creation...');
+      await refetchCredits(true); // Force refresh from backend
+
       toast.success("Your dream trip is ready! 🎉");
       navigate(`/view-trip/${response.data._id}`);
 
     } catch (error) {
       console.error("Error creating trip:", error);
-      toast.error("Failed to create trip. Please try again.");
+      
+      // Handle specific error cases
+      if (error.response?.status === 402) {
+        toast.error("Insufficient credits! You need credits to generate trips. Please purchase more credits or use a promo code.");
+      } else if (error.response?.status === 404) {
+        toast.error("User not found. Please sign out and sign in again.");
+      } else {
+        toast.error("Failed to create trip. Please try again.");
+      }
     } finally {
       setLoading(false);
       setTripLoadingDialog(false);

@@ -13,6 +13,7 @@ app.use(express.json());
 const corsOptions = {
   origin: [
     "http://localhost:5173", // Vite dev server
+    "http://localhost:5174", // Vite dev server (alternate port)
     "http://localhost:3000", // Create React App
     "http://localhost:4173", // Vite preview
     process.env.FRONTEND_ORIGIN
@@ -60,9 +61,14 @@ app.use("/trip", TripRoutes);
 const { UserRoutes } = require("./routes/UserRoutes");
 app.use("/user", UserRoutes);
 
-// Mount expense routes
-const { ExpenseRoutes } = require("./routes/ExpenseRoutes");
-app.use("/api", ExpenseRoutes);
+// Mount admin routes
+const { AdminRoutes } = require("./routes/AdminRoutes");
+app.use("/admin", AdminRoutes);
+
+// Mount promo code routes
+const { PromoRoutes } = require("./routes/PromoRoutes");
+app.use("/promo", PromoRoutes);
+
 
 async function main() {
   // TRIPMAVEN MongoDB connection with fallback

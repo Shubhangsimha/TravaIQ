@@ -16,9 +16,12 @@ import {
 import axios from "axios";
 import { toast } from "sonner";
 import { FcGoogle } from "react-icons/fc";
-import { Menu, MapPin, User, LogOut, Loader2 } from "lucide-react";
+import { Menu, MapPin, User, LogOut, Loader2, Coins, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { SessionManager } from "../../utils/sessionManager";
+import { useCredits } from "../../hooks/useCredits";
+import CreditManager from "../CreditManager";
+import { API_BASE_URL } from "../../config";
 
 function Header() {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -27,6 +30,16 @@ function Header() {
   const Navigate = useNavigate()
 
   const profile = SessionManager.getCurrentUser();
+  const { credits, loading: loadingCredits, updateCredits } = useCredits();
+
+  // Check if user is admin (same logic as AdminDashboard)
+  const isAdmin = () => {
+    const adminEmails = [
+      'shubhangsimha@gmail.com', // Replace with your actual admin email
+      'admin@travaiq.com'
+    ];
+    return adminEmails.includes(profile?.email);
+  };
 
   // Wait for Google API to be ready
   useEffect(() => {
@@ -58,6 +71,7 @@ function Header() {
     return () => clearInterval(interval);
   }, []);
 
+
   const generateUser = async (access_token) => {
     try {
       const userDetails = await axios.get(
@@ -68,10 +82,28 @@ function Header() {
           },
         }
       );
+      
+      // Store user in local session
       SessionManager.setUser(userDetails.data);
+      
+      // Create/update user in backend database
+      try {
+        await axios.put(`${API_BASE_URL}/user/${userDetails.data.email}`, {
+          name: userDetails.data.name,
+          picture: userDetails.data.picture,
+          preferences: {}
+        });
+        console.log('✅ User created/updated in backend database');
+      } catch (backendError) {
+        console.error('⚠️ Failed to create user in backend:', backendError);
+        // Continue anyway - user can still use the app with local session
+        toast.warning('Connected to Google, but backend user creation failed. Some features may be limited.');
+      }
+      
       window.location.reload();
     } catch (error) {
       console.error("Error fetching user info:", error);
+      toast.error("Failed to sign in with Google");
     }
   };
 
@@ -113,12 +145,47 @@ function Header() {
 
             {profile ? (
               <div className="flex items-center space-x-4">
+                {/* Credit Display */}
+                <CreditManager 
+                  trigger={
+                    <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-full cursor-pointer transition-colors ${
+                      credits <= 0 
+                        ? 'bg-red-100 hover:bg-red-200 border border-red-300' 
+                        : credits <= 2 
+                        ? 'bg-yellow-100 hover:bg-yellow-200 border border-yellow-300'
+                        : 'bg-slate-100 hover:bg-slate-200'
+                    }`}>
+                      <Coins className={`w-4 h-4 ${
+                        credits <= 0 ? 'text-red-600' : credits <= 2 ? 'text-yellow-600' : 'text-slate-600'
+                      }`} />
+                      <span className={`text-sm font-medium ${
+                        credits <= 0 ? 'text-red-700' : credits <= 2 ? 'text-yellow-700' : 'text-slate-700'
+                      }`}>
+                        {loadingCredits ? '...' : credits} credits
+                        {credits <= 0 && ' (out of credits!)'}
+                      </span>
+                    </div>
+                  }
+                  onCreditUpdate={updateCredits}
+                />
+                
                 <button
                   onClick={() => Navigate("/profile")}
                   className="text-slate-600 hover:text-slate-800 font-medium transition-colors duration-200"
                 >
                   My Trips
                 </button>
+                
+                {/* Admin Link - only show for admin users */}
+                {isAdmin() && (
+                  <button
+                    onClick={() => Navigate("/admin")}
+                    className="flex items-center space-x-1 text-blue-600 hover:text-blue-800 font-medium transition-colors duration-200"
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span>Admin</span>
+                  </button>
+                )}
 
                 <Popover>
                   <PopoverTrigger>
@@ -135,6 +202,30 @@ function Header() {
                       <div className="text-center">
                         <p className="font-medium text-slate-800">{profile?.name}</p>
                         <p className="text-sm text-slate-600">{profile?.email}</p>
+                        <CreditManager 
+                          trigger={
+                            <div className="flex items-center justify-center space-x-1 mt-2 text-sm text-slate-600 cursor-pointer hover:text-slate-800 transition-colors">
+                              <Coins className="w-4 h-4" />
+                              <span>{loadingCredits ? 'Loading...' : `${credits} credits`}</span>
+                            </div>
+                          }
+                          onCreditUpdate={updateCredits}
+                        />
+                      {/* Admin Link in Dropdown */}
+                      {isAdmin() && (
+                        <>
+                          <hr className="border-slate-200" />
+                          <Button
+                            onClick={() => Navigate("/admin")}
+                            variant="outline"
+                            size="sm"
+                            className="w-full text-blue-600 hover:text-blue-800 border-blue-300"
+                          >
+                            <Shield className="w-4 h-4 mr-2" />
+                            Admin Dashboard
+                          </Button>
+                        </>
+                      )}
                       </div>
                       <hr className="border-slate-200" />
                       <Button
@@ -198,7 +289,31 @@ function Header() {
               </button>
               
               {profile ? (
-                <>
+                  <>
+                  <div className="px-3 py-2 text-center">
+                    <CreditManager 
+                      trigger={
+                        <div className={`flex items-center justify-center space-x-2 px-3 py-1.5 rounded-full inline-flex cursor-pointer transition-colors ${
+                          credits <= 0 
+                            ? 'bg-red-100 hover:bg-red-200 border border-red-300' 
+                            : credits <= 2 
+                            ? 'bg-yellow-100 hover:bg-yellow-200 border border-yellow-300'
+                            : 'bg-slate-100 hover:bg-slate-200'
+                        }`}>
+                          <Coins className={`w-4 h-4 ${
+                            credits <= 0 ? 'text-red-600' : credits <= 2 ? 'text-yellow-600' : 'text-slate-600'
+                          }`} />
+                          <span className={`text-sm font-medium ${
+                            credits <= 0 ? 'text-red-700' : credits <= 2 ? 'text-yellow-700' : 'text-slate-700'
+                          }`}>
+                            {loadingCredits ? '...' : credits} credits
+                            {credits <= 0 && ' (out of credits!)'}
+                          </span>
+                        </div>
+                      }
+                      onCreditUpdate={updateCredits}
+cl                    />
+                  </div>
                   <button
                     onClick={() => {
                       Navigate("/profile");
@@ -208,6 +323,19 @@ function Header() {
                   >
                     My Trips
                   </button>
+                  {/* Admin Link for Mobile */}
+                  {isAdmin() && (
+                    <button
+                      onClick={() => {
+                        Navigate("/admin");
+                        setMobileMenuOpen(false);
+                      }}
+                      className="block w-full text-left px-3 py-2 text-blue-600 hover:text-blue-700 font-medium flex items-center space-x-2"
+                    >
+                      <Shield className="w-4 h-4" />
+                      <span>Admin Dashboard</span>
+                    </button>
+                  )}
                   <button
                     onClick={() => {
                       SessionManager.logout();

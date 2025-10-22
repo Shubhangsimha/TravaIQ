@@ -6,11 +6,10 @@ import { PageLoading } from "../../components/ui/Loading";
 import InformationSection from "../components/InformationSection.jsx";
 import Hotels from "../components/Hotels.jsx";
 import PlacesToVisit from "../components/PlacesToVisit.jsx";
-import TripCostSummary from "../components/TripCostSummary.jsx";
 import Header from "../../components/ui/Header.jsx";
 import ExportPdfButton from "../../components/ExportPdfButton.jsx";
-import BudgetTracker from "../../components/BudgetTracker.jsx";
-import { MapPin, DollarSign, Building, Calendar } from "lucide-react";
+import TripCostSummary from "../../components/TripCostSummary.jsx";
+import { MapPin, Building, Calendar } from "lucide-react";
 
 function Viewtrip() {
   const { tripId } = useParams();
@@ -76,7 +75,6 @@ function Viewtrip() {
   // Tab configuration
   const tabs = [
     { id: 'itinerary', label: 'Itinerary', icon: MapPin },
-    { id: 'budget', label: 'Budget Tracker', icon: DollarSign },
     { id: 'hotels', label: 'Hotels', icon: Building }
   ];
 
@@ -84,8 +82,6 @@ function Viewtrip() {
     switch (activeTab) {
       case 'itinerary':
         return <PlacesToVisit trip={tripData} />;
-      case 'budget':
-        return <BudgetTracker tripId={tripId} tripData={tripData} />;
       case 'hotels':
         return <Hotels trip={tripData} />;
       default:
@@ -116,6 +112,7 @@ function Viewtrip() {
             <div className="mb-8">
               <TripCostSummary trip={tripData} />
             </div>
+            
             
             {/* Tab Navigation */}
             <div className="border-b border-gray-200 mb-8">
