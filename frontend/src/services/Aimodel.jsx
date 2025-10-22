@@ -313,9 +313,9 @@ Generate the complete travel plan now as valid JSON only:
 
   // Model fallback strategy: try premium models first, then fallback to lighter ones
   const candidateModels = [
-    'gemini-1.5-pro-latest',   // Primary model (most capable and stable)
-    'gemini-1.5-flash-latest', // Fallback 1 (faster, efficient model)
-    'gemini-pro'               // Fallback 2 (legacy stable model)
+    'gemini-2.5-pro',      // Primary model (most capable)
+    'gemini-2.5-flash',    // Fallback 1 (fast and efficient)
+    'gemini-2.0-flash'     // Fallback 2 (lightweight and fast)
   ];
   
   logger.info('AI Model Fallback Strategy Initialized', {
