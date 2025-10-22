@@ -10,7 +10,10 @@ import {
   Users, 
   Sparkles,
   CheckCircle,
-  Loader2 
+  Loader2,
+  Zap,
+  Coffee,
+  Timer
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -52,6 +55,13 @@ const WIZARD_STEPS = [
     subtitle: "Tell us about your travel group",
     icon: Users,
     color: "from-orange-500 to-red-500"
+  },
+  {
+    id: 'pace',
+    title: "What's your travel pace?",
+    subtitle: "How would you like to experience your trip?",
+    icon: Zap,
+    color: "from-indigo-500 to-purple-500"
   }
 ];
 
@@ -85,7 +95,8 @@ function TripCreationWizard() {
     location: '',
     NoofDays: '',
     Budget: '',
-    traveler: ''
+    traveler: '',
+    pace: ''
   });
   const [loading, setLoading] = useState(false);
   const [tripLoadingDialog, setTripLoadingDialog] = useState(false);
@@ -103,6 +114,7 @@ function TripCreationWizard() {
       case 1: return !!formData.NoofDays && parseInt(formData.NoofDays) > 0;
       case 2: return !!formData.Budget;
       case 3: return !!formData.traveler;
+      case 4: return !!formData.pace;
       default: return false;
     }
   };
@@ -156,7 +168,8 @@ function TripCreationWizard() {
         location: formData.location,
         days: formData.NoofDays,
         budget: formData.Budget,
-        traveler: formData.traveler
+        traveler: formData.traveler,
+        pace: formData.pace
       });
       
       // Save to database
@@ -301,6 +314,92 @@ function TripCreationWizard() {
           </div>
         );
 
+      case 4:
+        return (
+          <div className="space-y-6">
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Zap className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-800 mb-2">Travel Pace</h3>
+              <p className="text-gray-600">How would you like to experience your destination?</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div
+                className={`wanderlust-card cursor-pointer p-6 text-center transition-all duration-300 ${
+                  formData.pace === 'Relaxed' 
+                    ? 'ring-4 ring-green-400 bg-green-50' 
+                    : 'hover:shadow-lg'
+                }`}
+                onClick={() => handleFormUpdate('pace', 'Relaxed')}
+              >
+                <div className="w-16 h-16 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Coffee className="w-8 h-8 text-white" />
+                </div>
+                <h4 className="text-xl font-bold text-gray-800 mb-2">🌿 Relaxed</h4>
+                <p className="text-sm text-gray-600 mb-4">Take it slow and soak it all in</p>
+                <ul className="text-xs text-gray-500 space-y-1 text-left">
+                  <li>• 2-3 activities per day</li>
+                  <li>• Plenty of free time</li>
+                  <li>• Leisurely pace</li>
+                  <li>• Perfect for unwinding</li>
+                </ul>
+                {formData.pace === 'Relaxed' && (
+                  <CheckCircle className="w-6 h-6 text-green-600 mx-auto mt-4" />
+                )}
+              </div>
+
+              <div
+                className={`wanderlust-card cursor-pointer p-6 text-center transition-all duration-300 ${
+                  formData.pace === 'Medium' 
+                    ? 'ring-4 ring-blue-400 bg-blue-50' 
+                    : 'hover:shadow-lg'
+                }`}
+                onClick={() => handleFormUpdate('pace', 'Medium')}
+              >
+                <div className="w-16 h-16 bg-gradient-to-r from-blue-400 to-cyan-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Timer className="w-8 h-8 text-white" />
+                </div>
+                <h4 className="text-xl font-bold text-gray-800 mb-2">⚡ Medium</h4>
+                <p className="text-sm text-gray-600 mb-4">Balanced mix of activity and rest</p>
+                <ul className="text-xs text-gray-500 space-y-1 text-left">
+                  <li>• 4-5 activities per day</li>
+                  <li>• Moderate free time</li>
+                  <li>• Comfortable pace</li>
+                  <li>• Best of both worlds</li>
+                </ul>
+                {formData.pace === 'Medium' && (
+                  <CheckCircle className="w-6 h-6 text-blue-600 mx-auto mt-4" />
+                )}
+              </div>
+
+              <div
+                className={`wanderlust-card cursor-pointer p-6 text-center transition-all duration-300 ${
+                  formData.pace === 'Fast' 
+                    ? 'ring-4 ring-red-400 bg-red-50' 
+                    : 'hover:shadow-lg'
+                }`}
+                onClick={() => handleFormUpdate('pace', 'Fast')}
+              >
+                <div className="w-16 h-16 bg-gradient-to-r from-red-400 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Zap className="w-8 h-8 text-white" />
+                </div>
+                <h4 className="text-xl font-bold text-gray-800 mb-2">🚀 Fast</h4>
+                <p className="text-sm text-gray-600 mb-4">Pack in as much as possible</p>
+                <ul className="text-xs text-gray-500 space-y-1 text-left">
+                  <li>• 6-8 activities per day</li>
+                  <li>• Action-packed schedule</li>
+                  <li>• Energetic pace</li>
+                  <li>• See and do everything</li>
+                </ul>
+                {formData.pace === 'Fast' && (
+                  <CheckCircle className="w-6 h-6 text-red-600 mx-auto mt-4" />
+                )}
+              </div>
+            </div>
+          </div>
+        );
+
       default:
         return null;
     }
@@ -313,7 +412,7 @@ function TripCreationWizard() {
       <TripLoadingCard
         isVisible={tripLoadingDialog}
         title={`Creating Your ${formData.NoofDays || ''}-Day Dream Trip`}
-        subtitle={`Our AI is crafting a perfect ${formData.NoofDays || ''}-day adventure in ${formData.location || 'your destination'} for ${formData.traveler || 'your group'} with a ${formData.Budget || ''} budget.`}
+        subtitle={`Our AI is crafting a perfect ${formData.NoofDays || ''}-day ${formData.pace?.toLowerCase() || 'balanced'}-paced adventure in ${formData.location || 'your destination'} for ${formData.traveler || 'your group'} with a ${formData.Budget || ''} budget.`}
       />
 
       <div className="min-h-screen trip-wizard flex items-center justify-center p-4">

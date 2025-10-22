@@ -174,7 +174,7 @@ const ai = new GoogleGenAI({ apiKey });
  * TRIPMAVEN AI-Powered Travel Plan Generator
  * Creates personalized itineraries using Google Gemini AI
  */
-export async function getTravelPlan({ location, days, budget, traveler }) {
+export async function getTravelPlan({ location, days, budget, traveler, pace = 'Medium' }) {
   const planningId = `plan_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   const planningStart = Date.now();
   
@@ -184,7 +184,8 @@ export async function getTravelPlan({ location, days, budget, traveler }) {
       location,
       days: parseInt(days),
       budget,
-      traveler
+      traveler,
+      pace
     },
     timestamp: new Date().toISOString()
   });
@@ -194,7 +195,8 @@ export async function getTravelPlan({ location, days, budget, traveler }) {
     location: !!location && location.trim().length > 0,
     days: !isNaN(parseInt(days)) && parseInt(days) >= 1 && parseInt(days) <= 15,
     budget: ['Economy', 'Moderate', 'Luxury'].includes(budget),
-    traveler: ['Solo', 'Couple', 'Family', 'Friends'].includes(traveler)
+    traveler: ['Solo', 'Couple', 'Family', 'Friends'].includes(traveler),
+    pace: ['Relaxed', 'Medium', 'Fast'].includes(pace)
   };
   
   const validationErrors = Object.entries(validation)
@@ -205,7 +207,7 @@ export async function getTravelPlan({ location, days, budget, traveler }) {
     logger.error('Travel Plan Validation Failed', {
       planningId,
       validationErrors,
-      parameters: { location, days, budget, traveler }
+      parameters: { location, days, budget, traveler, pace }
     });
     throw new Error(`Invalid parameters: ${validationErrors.join(', ')}`);
   }
@@ -215,26 +217,52 @@ export async function getTravelPlan({ location, days, budget, traveler }) {
     validation
   });
   
-  // Generate special instructions based on trip duration
+  // Activity distribution based on pace
+  const paceConfig = {
+    'Relaxed': {
+      activitiesPerDay: '2-3',
+      description: 'leisurely pace with plenty of free time',
+      guidance: 'Focus on quality over quantity. Include long breaks, optional activities, and allow time for spontaneous discoveries. Morning and afternoon activities with rest in between.'
+    },
+    'Medium': {
+      activitiesPerDay: '4-5',
+      description: 'balanced pace with moderate activity',
+      guidance: 'Mix of structured activities and free time. Include breakfast, morning activities, lunch break, afternoon activities, and evening options. Leave room for flexibility.'
+    },
+    'Fast': {
+      activitiesPerDay: '6-8',
+      description: 'action-packed schedule maximizing experiences',
+      guidance: 'Full day of activities from morning to evening. Include breakfast spots, multiple attractions, lunch on-the-go, afternoon adventures, evening activities, and nightlife options. Minimize downtime.'
+    }
+  };
+  
+  const currentPaceConfig = paceConfig[pace] || paceConfig['Medium'];
+  
+  // Generate special instructions based on trip duration AND pace
   const specialInstructions = (() => {
+    let baseInstructions = '';
+    
     if (days <= 3) {
-      return '- Focus on must-see highlights and iconic experiences\n' +
+      baseInstructions = '- Focus on must-see highlights and iconic experiences\n' +
         '- Prioritize central locations to minimize travel time\n' +
-        '- Include 1-2 signature local experiences per day';
+        '- Include signature local experiences';
     } else if (days <= 7) {
-      return '- Balance major attractions with local neighborhood exploration\n' +
+      baseInstructions = '- Balance major attractions with local neighborhood exploration\n' +
         '- Include day trips to nearby areas if applicable\n' +
-        '- Incorporate rest/leisure time\n' +
         '- Add diverse dining experiences\n' +
         '- Consider different areas/districts of the city';
     } else {
-      return '- Create themed days (culture, nature, adventure, relaxation, etc.)\n' +
+      baseInstructions = '- Create themed days (culture, nature, adventure, relaxation, etc.)\n' +
         '- Include day trips to surrounding areas\n' +
-        '- Plan rest days or lighter activity days\n' +
         '- Explore multiple neighborhoods/districts\n' +
         '- Include seasonal/special local events if applicable\n' +
         '- Vary activity intensity to prevent fatigue';
     }
+    
+    return baseInstructions + `\n\nTRAVEL PACE: ${pace}\n` +
+      `- Plan ${currentPaceConfig.activitiesPerDay} activities per day\n` +
+      `- Maintain a ${currentPaceConfig.description}\n` +
+      `- ${currentPaceConfig.guidance}`;
   })();
   
   logger.debug('Special Instructions Generated', {
@@ -260,6 +288,11 @@ Number of Travelers: ${traveler}
 Budget Level: ${budget} (Options: Economy, Moderate, Luxury)
 
 Traveler Type: ${traveler} (Options: Solo, Couple, Family with Kids, Friends)
+
+Travel Pace: ${pace} (Options: Relaxed, Medium, Fast)
+- Relaxed: ${paceConfig['Relaxed'].activitiesPerDay} activities/day, plenty of downtime
+- Medium: ${paceConfig['Medium'].activitiesPerDay} activities/day, balanced schedule  
+- Fast: ${paceConfig['Fast'].activitiesPerDay} activities/day, maximize experiences
 
 ## Core Instructions
 Budget Adherence: You must strictly adhere to the user's Budget Level when selecting ALL suggestions (hotels, activities, food).

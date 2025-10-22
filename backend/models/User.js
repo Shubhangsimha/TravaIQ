@@ -89,12 +89,14 @@ const UserSchema = new Schema(
     preferences: {
       defaultBudget: { 
         type: String,
-        enum: ['Economy', 'Moderate', 'Luxury'],
+        enum: ['Economy', 'Moderate', 'Luxury', ''],
+        default: '',
         description: "User's preferred budget category"
       },
       defaultTraveler: { 
         type: String,
-        enum: ['Solo', 'Couple', 'Family', 'Friends'],
+        enum: ['Solo', 'Couple', 'Family', 'Friends', ''],
+        default: '',
         description: "User's default travel group type"
       },
     },
