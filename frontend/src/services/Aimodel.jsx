@@ -328,7 +328,7 @@ ${specialInstructions}
 Generate the complete travel plan now as valid JSON only:
 `.trim();
 
-  logger.info('Maven Prompt Generated', {
+  logger.info('Prompt Generated', {
     planningId,
     promptLength: mavenPrompt.length,
     location,
@@ -338,7 +338,7 @@ Generate the complete travel plan now as valid JSON only:
     specialInstructionsType: days <= 3 ? 'short_trip' : days <= 7 ? 'medium_trip' : 'extended_trip'
   });
   
-  logger.debug('Full Maven Prompt Content', {
+  logger.debug('Full Prompt Content', {
     planningId,
     prompt: mavenPrompt.substring(0, 500) + '...', // Log first 500 chars to avoid overwhelming logs
     fullPromptLength: mavenPrompt.length
@@ -346,7 +346,7 @@ Generate the complete travel plan now as valid JSON only:
 
   // Model fallback strategy: try premium models first, then fallback to lighter ones
   const candidateModels = [
-    'gemini-2.5-pro',      // Primary model (most capable)
+         // Primary model (most capable)
     'gemini-2.5-flash',    // Fallback 1 (fast and efficient)
     'gemini-2.0-flash'     // Fallback 2 (lightweight and fast)
   ];
