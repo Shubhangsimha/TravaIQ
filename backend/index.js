@@ -54,6 +54,11 @@ app.get("/health", (req, res) => {
   });
 });
 
+// Root route
+app.get("/", (req, res) => {
+  res.send("TravaIQ Backend is running!");
+});
+
 const { TripRoutes } = require("./routes/Triproute");
 app.use("/trip", TripRoutes);
 
