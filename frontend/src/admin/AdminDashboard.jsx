@@ -9,14 +9,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../components/ui/dialog';
-import { 
-  Users, 
-  Coins, 
-  Plus, 
-  Minus, 
-  Shield, 
-  User, 
-  Calendar, 
+import {
+  Users,
+  Coins,
+  Plus,
+  Minus,
+  Shield,
+  User,
+  Calendar,
   TrendingUp,
   Search,
   Filter,
@@ -48,7 +48,7 @@ const AdminDashboard = () => {
   const [creditDescription, setCreditDescription] = useState('');
   const [isAddingCredits, setIsAddingCredits] = useState(false);
   const [activeTab, setActiveTab] = useState('users'); // 'users' or 'promocodes'
-  
+
   // Promo code states
   const [promoCodes, setPromoCodes] = useState([]);
   const [loadingPromoCodes, setLoadingPromoCodes] = useState(false);
@@ -66,7 +66,7 @@ const AdminDashboard = () => {
     campaign: '',
     tags: ''
   });
-  
+
   const [stats, setStats] = useState({
     totalUsers: 0,
     activeUsers: 0,
@@ -95,10 +95,10 @@ const AdminDashboard = () => {
       toast.error('Access denied. Admin privileges required.');
       return;
     }
-    
+
     // Immediate API test to verify connection
     console.log('🔴 ADMIN DASHBOARD: Testing direct API connection...');
-    fetch('http://localhost:5000/admin/users')
+    fetch(`${API_BASE_URL}/admin/users`)
       .then(response => {
         console.log('🔗 DIRECT API TEST: Response status:', response.status);
         return response.json();
@@ -113,7 +113,7 @@ const AdminDashboard = () => {
       .catch(error => {
         console.error('❌ DIRECT API TEST: Failed:', error);
       });
-    
+
     fetchUsers();
     fetchPromoCodes();
     fetchStats();
@@ -125,15 +125,15 @@ const AdminDashboard = () => {
       console.log('🔄 ADMIN DASHBOARD: Starting user fetch...');
       console.log('🌐 API Base URL:', window.location.origin);
       console.log('🎯 Expected backend URL: http://localhost:5000');
-      
+
       // Get users from backend API via user store
       const allUsers = await userStore.getAllUsers(true); // Force refresh
-      
+
       console.log('📊 ADMIN DASHBOARD: Fetched users count:', allUsers?.length || 0);
       console.log('👥 ADMIN DASHBOARD: First user sample:', allUsers?.[0] || 'No users');
       console.log('🔍 ADMIN DASHBOARD: All users:', allUsers);
       setUsers(allUsers);
-      
+
       if (allUsers.length > 0) {
         toast.success(`Loaded ${allUsers.length} users from backend`);
       } else {
@@ -157,7 +157,7 @@ const AdminDashboard = () => {
       const allPromoCodes = await promoCodeStore.getAllPromoCodes(true); // Force refresh
       console.log('Fetched promo codes:', allPromoCodes);
       setPromoCodes(allPromoCodes);
-      
+
       if (allPromoCodes.length > 0) {
         toast.success(`Loaded ${allPromoCodes.length} promo codes from backend`);
       } else {
@@ -176,16 +176,16 @@ const AdminDashboard = () => {
   const fetchStats = async () => {
     try {
       console.log('Fetching admin statistics from backend...');
-      
+
       // Get user stats from backend via user store
       const userStats = await userStore.getStats();
-      
+
       // Get promo code stats from backend via promo code store
       const promoStats = await promoCodeStore.getPromoCodeStats();
-      
+
       console.log('User stats:', userStats);
       console.log('Promo stats:', promoStats);
-      
+
       setStats({
         ...userStats,
         totalPromoCodes: promoStats.totalCodes || 0,
@@ -213,25 +213,25 @@ const AdminDashboard = () => {
     setIsAddingCredits(true);
     try {
       console.log('Updating user credits via backend API...');
-      
+
       // Update user credits via backend API
       const updatedUser = await userStore.addCreditsToUser(
-        selectedUser._id, 
-        amount, 
-        creditDescription, 
+        selectedUser._id,
+        amount,
+        creditDescription,
         currentUser?.email
       );
-      
+
       console.log('Credit update successful:', updatedUser);
       toast.success(
         `${amount > 0 ? 'Added' : 'Removed'} ${Math.abs(amount)} credits ${amount > 0 ? 'to' : 'from'} ${selectedUser.name}. Updated via backend API.`
       );
-      
+
       // Clear form and refresh data
       setCreditAmount('');
       setCreditDescription('');
       setSelectedUser(null);
-      
+
       // Refresh all data from backend
       await fetchUsers();
       await fetchStats();
@@ -256,7 +256,7 @@ const AdminDashboard = () => {
     try {
       const requiredFields = ['code', 'name', 'description', 'credits'];
       const missingFields = requiredFields.filter(field => !promoFormData[field]);
-      
+
       if (missingFields.length > 0) {
         toast.error(`Please fill required fields: ${missingFields.join(', ')}`);
         return;
@@ -269,7 +269,7 @@ const AdminDashboard = () => {
       }
 
       console.log('Creating promo code via backend API...');
-      
+
       // Create promo code via backend API
       const newPromoCode = await promoCodeStore.addPromoCode(promoFormData.code.toUpperCase(), {
         name: promoFormData.name,
@@ -280,10 +280,10 @@ const AdminDashboard = () => {
         campaign: promoFormData.campaign || 'Custom',
         createdBy: currentUser?.email || 'admin@travaiq.com'
       });
-      
+
       console.log('Promo code created successfully:', newPromoCode);
       toast.success(`Promo code "${promoFormData.code}" created successfully via backend API!`);
-      
+
       // Clear form
       setShowCreatePromo(false);
       setPromoFormData({
@@ -296,7 +296,7 @@ const AdminDashboard = () => {
         campaign: '',
         tags: ''
       });
-      
+
       // Refresh data from backend
       await fetchPromoCodes();
       await fetchStats();
@@ -309,15 +309,15 @@ const AdminDashboard = () => {
   const handleTogglePromoCode = async (promoCode) => {
     try {
       console.log('Toggling promo code status via backend API...');
-      
+
       // Toggle promo code status via backend API
       const updatedPromoCode = await promoCodeStore.togglePromoCode(promoCode._id);
-      
+
       console.log('Promo code toggle successful:', updatedPromoCode);
       toast.success(
         `Promo code "${promoCode.code}" ${promoCode.isActive ? 'deactivated' : 'activated'} via backend API`
       );
-      
+
       // Refresh data from backend
       await fetchPromoCodes();
       await fetchStats();
@@ -344,15 +344,15 @@ const AdminDashboard = () => {
   const handleToggleUserStatus = async (user) => {
     try {
       console.log('Toggling user status via backend API...');
-      
+
       // Toggle user status via backend API
       const updatedUser = await userStore.toggleUserStatus(user._id);
-      
+
       console.log('User status toggle successful:', updatedUser);
       toast.success(
         `User ${user.name} ${user.isActive ? 'deactivated' : 'activated'} via backend API`
       );
-      
+
       // Refresh all data from backend
       await fetchUsers();
       await fetchStats();
@@ -372,11 +372,11 @@ const AdminDashboard = () => {
     });
   };
 
-  const filteredUsers = searchTerm 
-    ? users.filter(user => 
-        (user.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (user.email || '').toLowerCase().includes(searchTerm.toLowerCase())
-      )
+  const filteredUsers = searchTerm
+    ? users.filter(user =>
+      (user.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (user.email || '').toLowerCase().includes(searchTerm.toLowerCase())
+    )
     : users;
 
   if (!isAdmin()) {
@@ -388,8 +388,8 @@ const AdminDashboard = () => {
             <Shield className="w-16 h-16 text-red-500 mx-auto mb-4" />
             <h1 className="text-2xl font-bold text-gray-800 mb-2">Access Denied</h1>
             <p className="text-gray-600">You need administrator privileges to access this page.</p>
-            <Button 
-              onClick={() => window.history.back()} 
+            <Button
+              onClick={() => window.history.back()}
               className="mt-4"
               variant="outline"
             >
@@ -496,22 +496,20 @@ const AdminDashboard = () => {
               <nav className="-mb-px flex space-x-8">
                 <button
                   onClick={() => setActiveTab('users')}
-                  className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                    activeTab === 'users'
-                      ? 'border-blue-500 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
+                  className={`py-2 px-1 border-b-2 font-medium text-sm ${activeTab === 'users'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    }`}
                 >
                   <Users className="w-4 h-4 inline mr-2" />
                   User Management
                 </button>
                 <button
                   onClick={() => setActiveTab('promocodes')}
-                  className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                    activeTab === 'promocodes'
-                      ? 'border-blue-500 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
+                  className={`py-2 px-1 border-b-2 font-medium text-sm ${activeTab === 'promocodes'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    }`}
                 >
                   <Gift className="w-4 h-4 inline mr-2" />
                   Promo Codes
@@ -524,295 +522,291 @@ const AdminDashboard = () => {
           {activeTab === 'users' ? (
             /* User Management Section */
             <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold text-gray-900">User Management</h2>
-                <Button onClick={fetchUsers} variant="outline" size="sm">
-                  Refresh
-                </Button>
+              <div className="px-6 py-4 border-b border-gray-200">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-semibold text-gray-900">User Management</h2>
+                  <Button onClick={fetchUsers} variant="outline" size="sm">
+                    Refresh
+                  </Button>
+                </div>
               </div>
-            </div>
 
-            {/* Search and Filters */}
-            <div className="px-6 py-4 border-b border-gray-200">
-              <div className="flex items-center space-x-4">
-                <div className="flex-1 relative">
-                  <Search className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                  <Input
-                    placeholder="Search users by name or email..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
-                  />
+              {/* Search and Filters */}
+              <div className="px-6 py-4 border-b border-gray-200">
+                <div className="flex items-center space-x-4">
+                  <div className="flex-1 relative">
+                    <Search className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <Input
+                      placeholder="Search users by name or email..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <Button variant="outline" size="sm" className="gap-2">
+                    <Filter className="w-4 h-4" />
+                    Filter
+                  </Button>
                 </div>
-                <Button variant="outline" size="sm" className="gap-2">
-                  <Filter className="w-4 h-4" />
-                  Filter
-                </Button>
               </div>
-            </div>
 
-            {/* Users Table */}
-            <div className="overflow-x-auto">
-              {loading ? (
-                <div className="p-8 text-center">
-                  <div className="animate-spin w-8 h-8 border-2 border-gray-300 border-t-gray-600 rounded-full mx-auto mb-4"></div>
-                  <p className="text-gray-600">Loading users...</p>
-                </div>
-              ) : filteredUsers.length === 0 ? (
-                <div className="p-8 text-center">
-                  <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600 mb-2">No users found</p>
-                  <p className="text-sm text-gray-500">
-                    Try adjusting your search criteria or check back later.
-                  </p>
-                </div>
-              ) : (
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            User
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Credits
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Trips
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Status
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Last Login
-                          </th>
-                          <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Actions
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
-                        {filteredUsers.map((user) => (
-                          <tr key={user._id} className="hover:bg-gray-50">
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <img
-                                  className="h-10 w-10 rounded-full"
-                                  src={user.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
-                                  alt=""
-                                />
-                                <div className="ml-3">
-                                  <div className="text-sm font-medium text-gray-900 flex items-center">
-                                    {user.name}
-                                    {user.role === 'admin' && (
-                                      <Shield className="w-3 h-3 text-blue-500 ml-1" title="Admin" />
-                                    )}
-                                  </div>
-                                  <div className="text-sm text-gray-500">{user.email}</div>
+              {/* Users Table */}
+              <div className="overflow-x-auto">
+                {loading ? (
+                  <div className="p-8 text-center">
+                    <div className="animate-spin w-8 h-8 border-2 border-gray-300 border-t-gray-600 rounded-full mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading users...</p>
+                  </div>
+                ) : filteredUsers.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                    <p className="text-gray-600 mb-2">No users found</p>
+                    <p className="text-sm text-gray-500">
+                      Try adjusting your search criteria or check back later.
+                    </p>
+                  </div>
+                ) : (
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          User
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Credits
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Trips
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Status
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Last Login
+                        </th>
+                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {filteredUsers.map((user) => (
+                        <tr key={user._id} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <img
+                                className="h-10 w-10 rounded-full"
+                                src={user.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
+                                alt=""
+                              />
+                              <div className="ml-3">
+                                <div className="text-sm font-medium text-gray-900 flex items-center">
+                                  {user.name}
+                                  {user.role === 'admin' && (
+                                    <Shield className="w-3 h-3 text-blue-500 ml-1" title="Admin" />
+                                  )}
                                 </div>
+                                <div className="text-sm text-gray-500">{user.email}</div>
                               </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <Coins className="w-4 h-4 text-yellow-500 mr-1" />
-                                <span className="text-sm font-semibold text-gray-900">{user.credits || 0}</span>
-                                <span className="text-xs text-gray-500 ml-1">({user.totalCreditsUsed || 0} used)</span>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {user.tripCount || 0}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex flex-col space-y-1">
-                                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                                  user.isActive 
-                                    ? 'bg-green-100 text-green-800'
-                                    : 'bg-red-100 text-red-800'
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <Coins className="w-4 h-4 text-yellow-500 mr-1" />
+                              <span className="text-sm font-semibold text-gray-900">{user.credits || 0}</span>
+                              <span className="text-xs text-gray-500 ml-1">({user.totalCreditsUsed || 0} used)</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {user.tripCount || 0}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex flex-col space-y-1">
+                              <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${user.isActive
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-red-100 text-red-800'
                                 }`}>
-                                  {user.isActive ? 'Active' : 'Inactive'}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                              {formatDate(user.lastLoginAt)}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                              <div className="flex items-center justify-end space-x-2">
-                                {/* View Details Button */}
-                                <Dialog>
-                                  <DialogTrigger asChild>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => setSelectedUserForDetails(user)}
-                                      className="gap-1"
-                                    >
-                                      <Eye className="w-3 h-3" />
-                                      View
-                                    </Button>
-                                  </DialogTrigger>
-                                  <DialogContent className="max-w-2xl">
-                                    <DialogHeader>
-                                      <DialogTitle className="flex items-center gap-2">
-                                        <img
-                                          className="h-8 w-8 rounded-full"
-                                          src={selectedUserForDetails?.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(selectedUserForDetails?.name || '')}&background=random`}
-                                          alt=""
-                                        />
-                                        {selectedUserForDetails?.name}
-                                        {selectedUserForDetails?.role === 'admin' && (
-                                          <Shield className="w-4 h-4 text-blue-500" title="Admin" />
-                                        )}
-                                      </DialogTitle>
-                                      <DialogDescription>
-                                        Detailed information about this user account.
-                                      </DialogDescription>
-                                    </DialogHeader>
-                                    <div className="space-y-6">
-                                      {/* User Info */}
-                                      <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                          <label className="text-sm font-medium text-gray-700">Email</label>
-                                          <p className="text-sm text-gray-900">{selectedUserForDetails?.email}</p>
-                                        </div>
-                                        <div>
-                                          <label className="text-sm font-medium text-gray-700">Role</label>
-                                          <p className="text-sm text-gray-900 capitalize">{selectedUserForDetails?.role}</p>
-                                        </div>
-                                        <div>
-                                          <label className="text-sm font-medium text-gray-700">Credits</label>
-                                          <p className="text-sm text-gray-900">{selectedUserForDetails?.credits || 0}</p>
-                                        </div>
-                                        <div>
-                                          <label className="text-sm font-medium text-gray-700">Total Credits Used</label>
-                                          <p className="text-sm text-gray-900">{selectedUserForDetails?.totalCreditsUsed || 0}</p>
-                                        </div>
-                                        <div>
-                                          <label className="text-sm font-medium text-gray-700">Total Trips</label>
-                                          <p className="text-sm text-gray-900">{selectedUserForDetails?.tripCount || 0}</p>
-                                        </div>
-                                        <div>
-                                          <label className="text-sm font-medium text-gray-700">Account Status</label>
-                                          <p className={`text-sm font-medium ${
-                                            selectedUserForDetails?.isActive ? 'text-green-600' : 'text-red-600'
+                                {user.isActive ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {formatDate(user.lastLoginAt)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <div className="flex items-center justify-end space-x-2">
+                              {/* View Details Button */}
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setSelectedUserForDetails(user)}
+                                    className="gap-1"
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                    View
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-2xl">
+                                  <DialogHeader>
+                                    <DialogTitle className="flex items-center gap-2">
+                                      <img
+                                        className="h-8 w-8 rounded-full"
+                                        src={selectedUserForDetails?.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(selectedUserForDetails?.name || '')}&background=random`}
+                                        alt=""
+                                      />
+                                      {selectedUserForDetails?.name}
+                                      {selectedUserForDetails?.role === 'admin' && (
+                                        <Shield className="w-4 h-4 text-blue-500" title="Admin" />
+                                      )}
+                                    </DialogTitle>
+                                    <DialogDescription>
+                                      Detailed information about this user account.
+                                    </DialogDescription>
+                                  </DialogHeader>
+                                  <div className="space-y-6">
+                                    {/* User Info */}
+                                    <div className="grid grid-cols-2 gap-4">
+                                      <div>
+                                        <label className="text-sm font-medium text-gray-700">Email</label>
+                                        <p className="text-sm text-gray-900">{selectedUserForDetails?.email}</p>
+                                      </div>
+                                      <div>
+                                        <label className="text-sm font-medium text-gray-700">Role</label>
+                                        <p className="text-sm text-gray-900 capitalize">{selectedUserForDetails?.role}</p>
+                                      </div>
+                                      <div>
+                                        <label className="text-sm font-medium text-gray-700">Credits</label>
+                                        <p className="text-sm text-gray-900">{selectedUserForDetails?.credits || 0}</p>
+                                      </div>
+                                      <div>
+                                        <label className="text-sm font-medium text-gray-700">Total Credits Used</label>
+                                        <p className="text-sm text-gray-900">{selectedUserForDetails?.totalCreditsUsed || 0}</p>
+                                      </div>
+                                      <div>
+                                        <label className="text-sm font-medium text-gray-700">Total Trips</label>
+                                        <p className="text-sm text-gray-900">{selectedUserForDetails?.tripCount || 0}</p>
+                                      </div>
+                                      <div>
+                                        <label className="text-sm font-medium text-gray-700">Account Status</label>
+                                        <p className={`text-sm font-medium ${selectedUserForDetails?.isActive ? 'text-green-600' : 'text-red-600'
                                           }`}>
-                                            {selectedUserForDetails?.isActive ? 'Active' : 'Inactive'}
-                                          </p>
-                                        </div>
-                                        <div>
-                                          <label className="text-sm font-medium text-gray-700">Joined</label>
-                                          <p className="text-sm text-gray-900">{formatDate(selectedUserForDetails?.createdAt)}</p>
-                                        </div>
-                                        <div>
-                                          <label className="text-sm font-medium text-gray-700">Last Login</label>
-                                          <p className="text-sm text-gray-900">{formatDate(selectedUserForDetails?.lastLoginAt)}</p>
-                                        </div>
+                                          {selectedUserForDetails?.isActive ? 'Active' : 'Inactive'}
+                                        </p>
                                       </div>
-
-                                      {/* Credit History */}
                                       <div>
-                                        <label className="text-sm font-medium text-gray-700 mb-3 block">Credit History</label>
-                                        {selectedUserForDetails?.creditHistory?.length > 0 ? (
-                                          <div className="max-h-40 overflow-y-auto space-y-2">
-                                            {selectedUserForDetails.creditHistory.slice(-5).map((transaction, index) => (
-                                              <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded-md">
-                                                <div>
-                                                  <p className="text-sm font-medium text-gray-900">{transaction.description}</p>
-                                                  <p className="text-xs text-gray-500">{formatDate(transaction.timestamp)}</p>
-                                                </div>
-                                                <span className={`text-sm font-semibold ${
-                                                  transaction.amount > 0 ? 'text-green-600' : 'text-red-600'
-                                                }`}>
-                                                  {transaction.amount > 0 ? '+' : ''}{transaction.amount}
-                                                </span>
+                                        <label className="text-sm font-medium text-gray-700">Joined</label>
+                                        <p className="text-sm text-gray-900">{formatDate(selectedUserForDetails?.createdAt)}</p>
+                                      </div>
+                                      <div>
+                                        <label className="text-sm font-medium text-gray-700">Last Login</label>
+                                        <p className="text-sm text-gray-900">{formatDate(selectedUserForDetails?.lastLoginAt)}</p>
+                                      </div>
+                                    </div>
+
+                                    {/* Credit History */}
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700 mb-3 block">Credit History</label>
+                                      {selectedUserForDetails?.creditHistory?.length > 0 ? (
+                                        <div className="max-h-40 overflow-y-auto space-y-2">
+                                          {selectedUserForDetails.creditHistory.slice(-5).map((transaction, index) => (
+                                            <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded-md">
+                                              <div>
+                                                <p className="text-sm font-medium text-gray-900">{transaction.description}</p>
+                                                <p className="text-xs text-gray-500">{formatDate(transaction.timestamp)}</p>
                                               </div>
-                                            ))}
-                                          </div>
-                                        ) : (
-                                          <p className="text-sm text-gray-500">No credit history available.</p>
-                                        )}
-                                      </div>
+                                              <span className={`text-sm font-semibold ${transaction.amount > 0 ? 'text-green-600' : 'text-red-600'
+                                                }`}>
+                                                {transaction.amount > 0 ? '+' : ''}{transaction.amount}
+                                              </span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <p className="text-sm text-gray-500">No credit history available.</p>
+                                      )}
                                     </div>
-                                  </DialogContent>
-                                </Dialog>
+                                  </div>
+                                </DialogContent>
+                              </Dialog>
 
-                                {/* Manage Credits Button */}
-                                <Dialog>
-                                  <DialogTrigger asChild>
+                              {/* Manage Credits Button */}
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setSelectedUser(user)}
+                                    className="gap-1"
+                                  >
+                                    <Coins className="w-3 h-3" />
+                                    Credits
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                  <DialogHeader>
+                                    <DialogTitle>Manage Credits for {selectedUser?.name}</DialogTitle>
+                                    <DialogDescription>
+                                      Add or remove credits from this user's account.
+                                    </DialogDescription>
+                                  </DialogHeader>
+                                  <div className="space-y-4">
+                                    <div className="bg-gray-50 p-3 rounded-md">
+                                      <p className="text-sm text-gray-600">Current Credits: <span className="font-semibold">{selectedUser?.credits || 0}</span></p>
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700">
+                                        Credit Amount (use negative numbers to remove credits)
+                                      </label>
+                                      <Input
+                                        type="number"
+                                        placeholder="e.g., 5 or -2"
+                                        value={creditAmount}
+                                        onChange={(e) => setCreditAmount(e.target.value)}
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700">
+                                        Reason/Description
+                                      </label>
+                                      <Input
+                                        placeholder="e.g., Admin credit adjustment"
+                                        value={creditDescription}
+                                        onChange={(e) => setCreditDescription(e.target.value)}
+                                      />
+                                    </div>
                                     <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => setSelectedUser(user)}
-                                      className="gap-1"
+                                      onClick={handleAddCredits}
+                                      disabled={isAddingCredits}
+                                      className="w-full"
                                     >
-                                      <Coins className="w-3 h-3" />
-                                      Credits
+                                      {isAddingCredits ? 'Processing...' : 'Update Credits'}
                                     </Button>
-                                  </DialogTrigger>
-                                  <DialogContent>
-                                    <DialogHeader>
-                                      <DialogTitle>Manage Credits for {selectedUser?.name}</DialogTitle>
-                                      <DialogDescription>
-                                        Add or remove credits from this user's account.
-                                      </DialogDescription>
-                                    </DialogHeader>
-                                    <div className="space-y-4">
-                                      <div className="bg-gray-50 p-3 rounded-md">
-                                        <p className="text-sm text-gray-600">Current Credits: <span className="font-semibold">{selectedUser?.credits || 0}</span></p>
-                                      </div>
-                                      <div>
-                                        <label className="text-sm font-medium text-gray-700">
-                                          Credit Amount (use negative numbers to remove credits)
-                                        </label>
-                                        <Input
-                                          type="number"
-                                          placeholder="e.g., 5 or -2"
-                                          value={creditAmount}
-                                          onChange={(e) => setCreditAmount(e.target.value)}
-                                        />
-                                      </div>
-                                      <div>
-                                        <label className="text-sm font-medium text-gray-700">
-                                          Reason/Description
-                                        </label>
-                                        <Input
-                                          placeholder="e.g., Admin credit adjustment"
-                                          value={creditDescription}
-                                          onChange={(e) => setCreditDescription(e.target.value)}
-                                        />
-                                      </div>
-                                      <Button
-                                        onClick={handleAddCredits}
-                                        disabled={isAddingCredits}
-                                        className="w-full"
-                                      >
-                                        {isAddingCredits ? 'Processing...' : 'Update Credits'}
-                                      </Button>
-                                    </div>
-                                  </DialogContent>
-                                </Dialog>
+                                  </div>
+                                </DialogContent>
+                              </Dialog>
 
-                                {/* Toggle Status Button */}
-                                <Button
-                                  onClick={() => handleToggleUserStatus(user)}
-                                  variant={user.isActive ? "outline" : "default"}
-                                  size="sm"
-                                  className={`gap-1 ${
-                                    user.isActive ? 'text-red-600 hover:text-red-700' : 'text-green-600 hover:text-green-700'
+                              {/* Toggle Status Button */}
+                              <Button
+                                onClick={() => handleToggleUserStatus(user)}
+                                variant={user.isActive ? "outline" : "default"}
+                                size="sm"
+                                className={`gap-1 ${user.isActive ? 'text-red-600 hover:text-red-700' : 'text-green-600 hover:text-green-700'
                                   }`}
-                                >
-                                  {user.isActive ? <XCircle className="w-3 h-3" /> : <CheckCircle className="w-3 h-3" />}
-                                  {user.isActive ? 'Deactivate' : 'Activate'}
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
+                              >
+                                {user.isActive ? <XCircle className="w-3 h-3" /> : <CheckCircle className="w-3 h-3" />}
+                                {user.isActive ? 'Deactivate' : 'Activate'}
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
             </div>
-          </div>
           ) : (
             /* Promo Code Management Section */
             <div className="space-y-6">
@@ -982,13 +976,12 @@ const AdminDashboard = () => {
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div className="flex flex-col space-y-1">
-                                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                                  !promoCode.isActive
-                                    ? 'bg-red-100 text-red-800'
-                                    : isPromoExpired(promoCode)
+                                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${!promoCode.isActive
+                                  ? 'bg-red-100 text-red-800'
+                                  : isPromoExpired(promoCode)
                                     ? 'bg-yellow-100 text-yellow-800'
                                     : 'bg-green-100 text-green-800'
-                                }`}>
+                                  }`}>
                                   {!promoCode.isActive ? 'Inactive' : isPromoExpired(promoCode) ? 'Expired' : 'Active'}
                                 </span>
                               </div>
@@ -1060,9 +1053,8 @@ const AdminDashboard = () => {
                                   onClick={() => handleTogglePromoCode(promoCode)}
                                   variant={promoCode.isActive ? "outline" : "default"}
                                   size="sm"
-                                  className={`gap-1 ${
-                                    promoCode.isActive ? 'text-red-600 hover:text-red-700' : 'text-green-600 hover:text-green-700'
-                                  }`}
+                                  className={`gap-1 ${promoCode.isActive ? 'text-red-600 hover:text-red-700' : 'text-green-600 hover:text-green-700'
+                                    }`}
                                 >
                                   {promoCode.isActive ? <XCircle className="w-3 h-3" /> : <CheckCircle className="w-3 h-3" />}
                                 </Button>
