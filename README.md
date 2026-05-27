@@ -1,4 +1,4 @@
-# TravaIQ (TRIPMAVEN)
+# TravaIQ
 
 AI-powered travel planning — generate itineraries, estimate trip costs, manage credits and promo codes, and export trip PDFs.
 
